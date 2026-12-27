@@ -8,9 +8,17 @@ pub struct Grid {
     cols: usize,
 }
 
+/// The largest grid [`Grid::new`] will build.
+pub const MAX_CELLS: usize = 1 << 20;
+
 impl Grid {
-    /// Create a new grid filled with neutral cells.
+    /// A grid of neutral cells. A size over [`MAX_CELLS`] cells (counting an
+    /// empty row or column as one) is not supported and gives a 0 x 0 grid.
     pub fn new(rows: usize, cols: usize) -> Self {
+        let (rows, cols) = match rows.max(1).checked_mul(cols.max(1)) {
+            Some(n) if n <= MAX_CELLS => (rows, cols),
+            _ => (0, 0),
+        };
         let cells = (0..rows)
             .map(|_| (0..cols).map(|_| Cell::neutral()).collect())
             .collect();
@@ -59,7 +67,12 @@ impl Grid {
         if col >= self.cols {
             return None;
         }
-        Some(self.cells.iter().map(|r| r[col].clone()).collect())
+        Some(
+            self.cells
+                .iter()
+                .filter_map(|r| r.get(col).cloned())
+                .collect(),
+        )
     }
 
     /// Get all cells flattened.
@@ -137,7 +150,7 @@ impl Grid {
     /// Parse a cell reference like "A1" into (row, col).
     pub fn parse_cell_ref(s: &str) -> Option<(usize, usize)> {
         let s = s.trim();
-        let col_end = s.chars().position(|c| c.is_ascii_digit())?;
+        let col_end = s.find(|c: char| c.is_ascii_digit())?;
         let col_str = &s[..col_end];
         let row_str = &s[col_end..];
 
@@ -146,13 +159,17 @@ impl Grid {
             if !ch.is_ascii_alphabetic() {
                 return None;
             }
-            col = col * 26 + (ch.to_ascii_uppercase() as usize - 'A' as usize + 1);
+            let digit = ch.to_ascii_uppercase() as usize - 'A' as usize + 1;
+            col = col.checked_mul(26)?.checked_add(digit)?;
         }
         if col == 0 {
             return None;
         }
         col -= 1;
 
+        if !row_str.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
         let row: usize = row_str.parse().ok()?;
         if row == 0 {
             return None;

@@ -72,7 +72,7 @@ Maximum: `H = log₂(3) ≈ 1.585` bits (uniform distribution).
 3. Keep top 50%; replace bottom 50% with random ternary values
 4. Track best fitness across all generations
 
-**Complexity:** O(gens · n · log n).
+**Complexity:** O(gens · n · log n). `cells × gens` is limited to 1,000,000, and grids to 2^20 cells. The new values are a fixed function of position and generation, and fitness comes from the value and history alone.
 
 ### Exhaustive Search
 
@@ -128,7 +128,7 @@ let entropy = engine.evaluate("=ENTROPY(A1:A3)").unwrap(); // ≈1.585
 
 ## Architecture Notes
 
-The **γ + η = C** invariant is embodied in the EVOLVE formula: *generation* (γ) is the mutation operator producing new ternary values, *entropy* (η) is the Shannon entropy of the cell-value distribution (computed by ENTROPY), and *conservation* (C) is the invariant that the grid dimensions never change — evolution reshuffles values within a fixed-size space. The EXHAUSTIVE search is the conservation enforcement: it proves that no configuration exceeds the found maximum, closing the γ-η loop.
+The **γ + η = C** invariant is embodied in the EVOLVE formula: *generation* (γ) is the mutation operator producing new ternary values, *entropy* (η) is the Shannon entropy of the cell-value distribution (computed by ENTROPY), and *conservation* (C) is the invariant that the grid dimensions never change — evolution reshuffles values within a fixed-size space. EXHAUSTIVE reports the highest total default fitness over every value assignment of at most 10 cells, given their histories.
 
 ## References
 
