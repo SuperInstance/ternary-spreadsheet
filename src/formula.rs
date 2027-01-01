@@ -26,6 +26,9 @@ impl std::fmt::Display for FormulaError {
     }
 }
 
+/// The most cell updates one `EVOLVE` may make.
+pub const MAX_EVOLVE_STEPS: usize = 1_000_000;
+
 /// The formula engine evaluates spreadsheet formulas against a grid.
 pub struct FormulaEngine {
     grid: Grid,
@@ -143,6 +146,13 @@ impl FormulaEngine {
             return Err(FormulaError::NoData);
         }
 
+        // Every replaced cell is remembered, so bound cells x generations.
+        if (generations as usize).saturating_mul(positions.len()) > MAX_EVOLVE_STEPS {
+            return Err(FormulaError::InvalidArguments(format!(
+                "cells x generations must not exceed {MAX_EVOLVE_STEPS}"
+            )));
+        }
+
         let mut best_fitness = f64::NEG_INFINITY;
 
         for gen in 0..generations {
@@ -158,7 +168,7 @@ impl FormulaEngine {
                 .iter()
                 .filter_map(|&(r, c)| self.grid.get(r, c).map(|cell| (cell.fitness, r, c)))
                 .collect();
-            with_fitness.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+            with_fitness.sort_by(|a, b| b.0.total_cmp(&a.0));
 
             let cutoff = with_fitness.len().div_ceil(2);
             for (_, r, c) in with_fitness.into_iter().skip(cutoff) {
@@ -369,11 +379,10 @@ impl FormulaEngine {
                 let (r1, r2) = (start_pos.0.min(end_pos.0), start_pos.0.max(end_pos.0));
                 let (c1, c2) = (start_pos.1.min(end_pos.1), start_pos.1.max(end_pos.1));
                 let mut positions = Vec::new();
-                for r in r1..=r2 {
-                    for c in c1..=c2 {
-                        if r < self.grid.rows() && c < self.grid.cols() {
-                            positions.push((r, c));
-                        }
+                // Only walk the part of the range that is inside the grid.
+                for r in r1..self.grid.rows().min(r2.saturating_add(1)) {
+                    for c in c1..self.grid.cols().min(c2.saturating_add(1)) {
+                        positions.push((r, c));
                     }
                 }
                 Ok(positions)

@@ -18,8 +18,8 @@ pub use cell::{Cell, TernaryValue};
 pub use format::{
     conditional_format, conditional_format_with_thresholds, format_cells, FitnessColor,
 };
-pub use formula::{FormulaEngine, FormulaError, FormulaResult};
-pub use grid::Grid;
+pub use formula::{FormulaEngine, FormulaError, FormulaResult, MAX_EVOLVE_STEPS};
+pub use grid::{Grid, MAX_CELLS};
 pub use heatmap::{fitness_heatmap, fitness_heatmap_range};
 pub use sort::{sort_by_fitness, SortAxis};
 

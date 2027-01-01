@@ -43,12 +43,15 @@ pub fn autofill_mutate(
 
     let (r_min, r_max) = (dst_r1.min(dst_r2), dst_r1.max(dst_r2));
     let (c_min, c_max) = (dst_c1.min(dst_c2), dst_c1.max(dst_c2));
+    // Cells outside the grid are skipped, so do not walk over them.
+    let r_end = grid.rows().min(r_max.saturating_add(1));
+    let c_end = grid.cols().min(c_max.saturating_add(1));
 
     let mut mutated = 0usize;
     let mut counter: u64 = config.seed.unwrap_or(42);
 
-    for r in r_min..=r_max {
-        for c in c_min..=c_max {
+    for r in r_min..r_end {
+        for c in c_min..c_end {
             // Skip source cell
             if r == src_row && c == src_col {
                 continue;
